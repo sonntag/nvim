@@ -26,6 +26,23 @@
         runHook postInstall
       '';
     };
+
+    # nixpkgs' `nvim-treesitter.withAllGrammars` creates one
+    # `nvim-treesitter-queries-<lang>` derivation per language (~300). They use
+    # runCommandLocal (allowSubstitutes = false), so every nvim-treesitter bump
+    # in nixpkgs rebuilds all of them locally. Instead, take the compiled grammar
+    # plugins (substituted from cache.nixos.org) and expose every query directory
+    # through a single local derivation. mnw merges anything flagged
+    # isTreesitterGrammar / isTreesitterQuery into one start plugin.
+    nvim-treesitter-all-queries =
+      pkgs.runCommandLocal "nvim-treesitter-all-queries" {
+        passthru.isTreesitterQuery = true;
+      } ''
+        mkdir -p "$out/queries"
+        for dir in ${pkgs.vimPlugins.nvim-treesitter}/runtime/queries/*; do
+          ln -s "$dir" "$out/queries/"
+        done
+      '';
   in {
     sonntag = {
       startPlugins = with pkgs.vimPlugins; [
@@ -37,8 +54,10 @@
         [
           blink-cmp
           # inputs.fff-nvim.packages.${system}.fff-nvim
-          nvim-treesitter.withAllGrammars
+          nvim-treesitter
+          nvim-treesitter-all-queries
         ]
+        ++ builtins.attrValues nvim-treesitter.grammarPlugins
         ++ inputs.mnw.lib.npinsToPlugins pkgs ../../../plugins.json;
     };
 
