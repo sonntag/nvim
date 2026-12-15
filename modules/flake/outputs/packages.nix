@@ -45,19 +45,24 @@
       '';
   in {
     sonntag = {
-      startPlugins = with pkgs.vimPlugins; [
-        lz-n
-        tree-sitter-luna-plugin
-      ];
+      # Grammars and queries go in start: mnw merges them into a single
+      # start plugin regardless, and grammar->grammar dependencies (e.g.
+      # tsx -> typescript) are always placed in start, so listing them as opt
+      # would define them in both places.
+      startPlugins = with pkgs.vimPlugins;
+        [
+          lz-n
+          tree-sitter-luna-plugin
+          nvim-treesitter-all-queries
+        ]
+        ++ builtins.attrValues nvim-treesitter.grammarPlugins;
 
       optPlugins = with pkgs.vimPlugins;
         [
           blink-cmp
           # inputs.fff-nvim.packages.${system}.fff-nvim
           nvim-treesitter
-          nvim-treesitter-all-queries
         ]
-        ++ builtins.attrValues nvim-treesitter.grammarPlugins
         ++ inputs.mnw.lib.npinsToPlugins pkgs ../../../plugins.json;
     };
 
